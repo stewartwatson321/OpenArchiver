@@ -203,17 +203,22 @@ export class ArchivedEmailService {
 		if (email.threadId) {
 			const groupIds = await IngestionService.findGroupSourceIds(email.ingestionSourceId);
 			const sourceFilter = IngestionService.groupScopeFilter(groupIds);
-			threadEmails = await db.query.archivedEmails.findMany({
-				where: and(eq(archivedEmails.threadId, email.threadId), sourceFilter),
-				orderBy: [asc(archivedEmails.sentAt)],
-				columns: {
-					id: true,
-					subject: true,
-					sentAt: true,
-					senderName: true,
-					senderEmail: true,
-				},
-			});
+			// Only the thread members this user may read. Without the access filter, a user
+			// limited to one mailbox saw the subject, sender and date of every copy of the thread
+			// in other mailboxes, though opening one was refused.
+			const { drizzleFilter } = await FilterBuilder.create(userId, 'archive', 'read');
+			threadEmails = await db
+				.select({
+					id: archivedEmails.id,
+					subject: archivedEmails.subject,
+					sentAt: archivedEmails.sentAt,
+					senderName: archivedEmails.senderName,
+					senderEmail: archivedEmails.senderEmail,
+				})
+				.from(archivedEmails)
+				.leftJoin(ingestionSources, eq(archivedEmails.ingestionSourceId, ingestionSources.id))
+				.where(and(eq(archivedEmails.threadId, email.threadId), sourceFilter, drizzleFilter))
+				.orderBy(asc(archivedEmails.sentAt));
 		}
 
 		const storage = new StorageService();
