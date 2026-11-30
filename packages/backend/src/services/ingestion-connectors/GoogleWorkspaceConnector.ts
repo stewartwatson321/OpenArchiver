@@ -15,6 +15,11 @@ import { getThreadId } from './helpers/utils';
 import { sentDateOf } from './helpers/sentDate';
 import { writeEmailToTempFile } from './helpers/tempFile';
 import {
+	getGoogleWorkspaceScope,
+	gmailImportQuery,
+	hasUserFilter,
+} from './helpers/googleWorkspaceScope';
+import {
 	isRetryableStatus,
 	isTransportError,
 	MessageFailureTally,
@@ -152,6 +157,13 @@ export class GoogleWorkspaceConnector implements IEmailConnector {
 	 * @returns An async generator that yields each user object.
 	 */
 	public async *listAllUsers(): AsyncGenerator<MailboxUser> {
+		// Optional limits (GOOGLE_WORKSPACE_INCLUDE_GROUPS / _USERS). Resolved before the listing
+		// so a group that cannot be read fails the listing instead of archiving everybody.
+		const scope = getGoogleWorkspaceScope();
+		const allowed = hasUserFilter(scope) ? await this.resolveAllowedUsers(scope) : undefined;
+		let listed = 0;
+		let skipped = 0;
+
 		const authClient = this.getAuthClient(this.credentials.impersonatedAdminEmail, [
 			'https://www.googleapis.com/auth/admin.directory.user.readonly',
 		]);
@@ -176,6 +188,11 @@ export class GoogleWorkspaceConnector implements IEmailConnector {
 			if (users) {
 				for (const user of users) {
 					if (user.id && user.primaryEmail && user.name?.fullName) {
+						if (allowed && !GoogleWorkspaceConnector.isAllowed(user, allowed)) {
+							skipped++;
+							continue;
+						}
+						listed++;
 						yield {
 							id: user.id,
 							primaryEmail: user.primaryEmail,
@@ -200,6 +217,74 @@ export class GoogleWorkspaceConnector implements IEmailConnector {
 			}
 			pageToken = res.data.nextPageToken ?? undefined;
 		} while (pageToken);
+
+		if (allowed) {
+			logger.info(
+				{ listed, skipped, allowed: allowed.size },
+				'Google Workspace user filter applied: only included users are archived.'
+			);
+		}
+	}
+
+	/** Whether a directory user is on the allow-list, by primary address or any alias. */
+	private static isAllowed(user: admin_directory_v1.Schema$User, allowed: Set<string>): boolean {
+		if (allowed.has(String(user.primaryEmail).toLowerCase())) return true;
+		return GoogleWorkspaceConnector.aliasesOf(user).some((alias) => allowed.has(alias));
+	}
+
+	/**
+	 * The addresses that may be archived: GOOGLE_WORKSPACE_INCLUDE_USERS plus every user member of
+	 * the GOOGLE_WORKSPACE_INCLUDE_GROUPS groups, nested groups included. Any failure to read a group
+	 * is thrown, never treated as "no filter".
+	 */
+	private async resolveAllowedUsers(scope: {
+		includeGroups: string[];
+		includeUsers: string[];
+	}): Promise<Set<string>> {
+		const allowed = new Set<string>(scope.includeUsers);
+		if (scope.includeGroups.length === 0) return allowed;
+
+		const authClient = this.getAuthClient(this.credentials.impersonatedAdminEmail, [
+			'https://www.googleapis.com/auth/admin.directory.group.member.readonly',
+		]);
+		const admin = google.admin({
+			version: 'directory_v1',
+			auth: authClient,
+			timeout: REQUEST_TIMEOUT_MS,
+		});
+
+		for (const groupKey of scope.includeGroups) {
+			let pageToken: string | undefined = undefined;
+			let members = 0;
+			do {
+				let res: Common.GaxiosResponseWithHTTP2<admin_directory_v1.Schema$Members>;
+				try {
+					res = await admin.members.list({
+						groupKey,
+						includeDerivedMembership: true,
+						maxResults: 200,
+						pageToken,
+					});
+				} catch (error) {
+					logger.error(
+						{ err: error, groupKey },
+						'Could not read Google group members for GOOGLE_WORKSPACE_INCLUDE_GROUPS. ' +
+							'Check the group address and that the service account is delegated ' +
+							'the admin.directory.group.member.readonly scope.'
+					);
+					throw new Error(`Could not read members of Google group ${groupKey}`);
+				}
+				for (const member of res.data.members ?? []) {
+					if (member.type === 'USER' && member.email) {
+						allowed.add(member.email.toLowerCase());
+						members++;
+					}
+				}
+				pageToken = res.data.nextPageToken ?? undefined;
+			} while (pageToken);
+			logger.info({ groupKey, members }, 'Read Google group for the archive user filter.');
+		}
+		return allowed;
 	}
 
 	/**
@@ -474,6 +559,14 @@ export class GoogleWorkspaceConnector implements IEmailConnector {
 			this.newHistoryId = profileResponse.data.historyId;
 		}
 
+		const importQuery = gmailImportQuery(getGoogleWorkspaceScope());
+		if (importQuery) {
+			logger.info(
+				{ userEmail, query: importQuery },
+				'Full mailbox list limited by GOOGLE_WORKSPACE_IMPORT_AFTER.'
+			);
+		}
+
 		let pageToken: string | undefined = undefined;
 		do {
 			const listResponse: Common.GaxiosResponseWithHTTP2<gmail_v1.Schema$ListMessagesResponse> =
@@ -482,6 +575,8 @@ export class GoogleWorkspaceConnector implements IEmailConnector {
 						gmail.users.messages.list({
 							userId: userEmail,
 							pageToken: pageToken,
+							// GOOGLE_WORKSPACE_IMPORT_AFTER: only messages received after this moment.
+							q: importQuery,
 						}),
 					isRetryableGoogleError,
 					{ userEmail, call: 'messages.list' }

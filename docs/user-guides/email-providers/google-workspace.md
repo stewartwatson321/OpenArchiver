@@ -115,6 +115,33 @@ Finally, you will provide the generated credentials to the application.
 4.  **Save Changes:**
     Click **"Save changes"**.
 
+## Limiting Which Users and Which Mail Are Archived (Optional)
+
+By default every active user in the domain is archived, and each mailbox's first import fetches its whole history. Three settings in `.env` change that. Restart Open Archiver after changing them.
+
+| Setting                           | Effect                                                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GOOGLE_WORKSPACE_INCLUDE_GROUPS` | Comma-separated group addresses. Only members of these groups are archived, including members of nested groups.                                                                                              |
+| `GOOGLE_WORKSPACE_INCLUDE_USERS`  | Comma-separated user addresses that are archived as well. A user's alias address also matches.                                                                                                               |
+| `GOOGLE_WORKSPACE_IMPORT_AFTER`   | A date (`YYYY-MM-DD`, read as midnight UTC) or an ISO 8601 date-time. A mailbox's first import, and any full re-list after Gmail's history window has expired, only fetches mail received after this moment. |
+
+Example:
+
+```
+GOOGLE_WORKSPACE_INCLUDE_GROUPS=archive@example.com
+GOOGLE_WORKSPACE_IMPORT_AFTER=2026-11-30
+```
+
+**Group filter scope.** Reading group membership needs one more domain-wide delegation scope. Add it to the service account's entry in **Security > API controls > Manage Domain-wide Delegation**, so the scopes read:
+
+```
+https://www.googleapis.com/auth/admin.directory.user.readonly,https://www.googleapis.com/auth/gmail.readonly,https://www.googleapis.com/auth/admin.directory.group.member.readonly
+```
+
+**Errors stop the sync rather than widening it.** An address that is not an email address, a date that cannot be read, or a group that cannot be read (wrong address, missing scope) fails the listing with an error in the logs. It never falls back to archiving every user or the whole mailbox.
+
+**Changing the settings later.** Adding a user to the group or list starts archiving them at the next sync. Removing one stops new archiving for them; mail already archived stays. `GOOGLE_WORKSPACE_IMPORT_AFTER` only affects first imports: mailboxes that were already imported are not re-read or trimmed.
+
 ## What Happens Next?
 
 Once the connection is saved and verified, the system will begin the archiving process:
