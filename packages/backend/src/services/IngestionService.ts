@@ -65,6 +65,7 @@ import { normalizeEmailAddress } from '../helpers/emailAddress';
 import { mapWithConcurrency } from '../helpers/mapWithConcurrency';
 import { truncateToBytes } from '../helpers/truncateToBytes';
 import { stripNullBytes } from '../helpers/stripNullBytes';
+import { cleanEmailText } from '../helpers/cleanEmailText';
 import { describeError } from '../helpers/describeError';
 import { quoteMeiliString } from '../helpers/meiliFilter';
 import { isIndexingWorkerAlive } from '../jobs/helpers/workerLiveness';
@@ -1418,38 +1419,11 @@ export class IngestionService {
 	}
 
 	/**
-	 * Strips NUL characters from every text field of an email before any of them is written.
-	 *
-	 * Postgres rejects a NUL in any text column, and some old automated messages carry one at the
-	 * end of the Subject or a display name (#479); one such email failed its insert, and the
-	 * report of that failure then failed on the same byte. In place rather than a copy: the
-	 * journaling fan-out calls processEmail several times with one EmailObject, and the mailbox
-	 * job logs email.id after the call, so every reader should see the same values. The Message-ID
-	 * header is left alone here — it reaches the database only through boundMessageKey, which
-	 * strips it too — and the stored .eml keeps the original bytes either way.
+	 * Strips NUL characters from every text field of an email before any of them is written,
+	 * and replaces fields that are not text (see helpers/cleanEmailText for the details, #479).
 	 */
 	private static stripNullBytesFromEmail(email: EmailObject): void {
-		email.id = stripNullBytes(email.id);
-		email.subject = stripNullBytes(email.subject);
-		if (email.threadId !== undefined) {
-			email.threadId = stripNullBytes(email.threadId);
-		}
-		if (email.path !== undefined) {
-			email.path = stripNullBytes(email.path);
-		}
-		if (email.tags) {
-			email.tags = email.tags.map(stripNullBytes);
-		}
-		for (const list of [email.from, email.to, email.cc, email.bcc]) {
-			for (const entry of list ?? []) {
-				entry.name = stripNullBytes(entry.name ?? '');
-				entry.address = stripNullBytes(entry.address ?? '');
-			}
-		}
-		for (const attachment of email.attachments) {
-			attachment.filename = stripNullBytes(attachment.filename ?? '');
-			attachment.contentType = stripNullBytes(attachment.contentType ?? '');
-		}
+		cleanEmailText(email);
 	}
 
 	/**
@@ -1647,8 +1621,11 @@ export class IngestionService {
 		// Normalized once here so the dedup gates and all three inserts below agree on what
 		// counts as the same mailbox, whatever casing or padding the provider sent.
 		const userEmail = normalizeEmailAddress(rawUserEmail);
-		IngestionService.stripNullBytesFromEmail(email);
 		try {
+			// Inside the try: a field that cannot be cleaned is then reported as this email's
+			// failure, and the finally below still deletes its temp file. Outside it, the throw
+			// escaped processEmail and left one copy of the email in the temp folder per failure.
+			IngestionService.stripNullBytesFromEmail(email);
 			// Read the raw bytes from the temp file written by the connector
 			const rawEmlBuffer = await readFile(email.tempFilePath);
 
