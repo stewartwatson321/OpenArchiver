@@ -17,6 +17,7 @@ import { createHash } from 'crypto';
 import { join, dirname } from 'path';
 import { createReadStream, promises as fs, createWriteStream } from 'fs';
 import * as yauzl from 'yauzl';
+import { emlMailboxIdentity } from '../../helpers/emlMailboxIdentity';
 
 const streamToBuffer = (stream: Readable): Promise<Buffer> => {
 	return new Promise((resolve, reject) => {
@@ -108,7 +109,9 @@ export class EMLConnector implements IEmailConnector {
 	public async *listAllUsers(): AsyncGenerator<MailboxUser> {
 		const displayName = this.getDisplayName();
 		logger.info(`Found potential mailbox: ${displayName}`);
-		const constructedPrimaryEmail = `${displayName.replace(/ /g, '.').toLowerCase()}@eml.local`;
+		// A zip named after a mailbox address ("user@example.com.zip") is archived under that
+		// mailbox; any other name under "<name>@eml.local" (see helpers/emlMailboxIdentity).
+		const constructedPrimaryEmail = emlMailboxIdentity(displayName);
 		yield {
 			id: constructedPrimaryEmail,
 			primaryEmail: constructedPrimaryEmail,
