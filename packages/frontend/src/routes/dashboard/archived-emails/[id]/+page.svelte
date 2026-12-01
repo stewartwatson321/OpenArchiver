@@ -564,13 +564,24 @@
 				</Alert.Root>
 			{/if}
 			<!-- Thread discovery -->
-			{#if email.thread && email.thread.length > 1}
+			{#if email.thread && email.thread.length + (email.threadHiddenCount ?? 0) > 1}
 				<Card.Root>
 					<Card.Header>
 						<Card.Title>{$t('app.archive.email_thread')}</Card.Title>
 					</Card.Header>
 					<Card.Content>
-						<EmailThread thread={email.thread} currentEmailId={email.id} />
+						{#if email.thread.length > 1}
+							<EmailThread thread={email.thread} currentEmailId={email.id} />
+						{/if}
+						{#if email.threadHiddenCount}
+							<p class="text-muted-foreground text-sm" class:mt-4={email.thread.length > 1}>
+								{email.threadHiddenCount === 1
+									? $t('app.archive.thread_hidden_one')
+									: $t('app.archive.thread_hidden_many', {
+											count: email.threadHiddenCount,
+										} as any)}
+							</p>
+						{/if}
 					</Card.Content>
 				</Card.Root>
 			{/if}

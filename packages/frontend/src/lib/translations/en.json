@@ -47,6 +47,8 @@
 			"download_eml": "Download Email (.eml)",
 			"delete_email": "Delete Email",
 			"email_thread": "Email Thread",
+			"thread_hidden_one": "1 other email in this conversation is in a mailbox you cannot access.",
+			"thread_hidden_many": "{{count}} other emails in this conversation are in mailboxes you cannot access.",
 			"delete_confirmation_title": "Are you sure you want to delete this email?",
 			"delete_confirmation_description": "This action cannot be undone and will permanently remove the email and its attachments.",
 			"deleting": "Deleting",

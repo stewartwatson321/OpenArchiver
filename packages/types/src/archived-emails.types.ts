@@ -54,6 +54,8 @@ export interface ArchivedEmail {
 	attachments?: Attachment[];
 	raw?: Buffer;
 	thread?: ThreadEmail[];
+	/** Emails of the same thread in mailboxes the user may not read: a count only, no details. */
+	threadHiddenCount?: number;
 	path: string | null;
 	tags: string[] | null;
 }

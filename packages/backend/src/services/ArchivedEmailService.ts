@@ -198,6 +198,10 @@ export class ArchivedEmailService {
 		});
 
 		let threadEmails: ThreadEmail[] = [];
+		// How many emails of this thread exist in mailboxes the user may not read. Only the number
+		// is returned, so the page can say the conversation has more emails without revealing
+		// their subject, sender or date.
+		let threadHiddenCount = 0;
 
 		// Expand thread query to the full merge group so threads can span across merged sources
 		if (email.threadId) {
@@ -219,6 +223,12 @@ export class ArchivedEmailService {
 				.leftJoin(ingestionSources, eq(archivedEmails.ingestionSourceId, ingestionSources.id))
 				.where(and(eq(archivedEmails.threadId, email.threadId), sourceFilter, drizzleFilter))
 				.orderBy(asc(archivedEmails.sentAt));
+
+			const [{ total }] = await db
+				.select({ total: count() })
+				.from(archivedEmails)
+				.where(and(eq(archivedEmails.threadId, email.threadId), sourceFilter));
+			threadHiddenCount = Math.max(0, Number(total) - threadEmails.length);
 		}
 
 		const storage = new StorageService();
@@ -235,6 +245,7 @@ export class ArchivedEmailService {
 			recipients: this.mapRecipients(email.recipients),
 			raw,
 			thread: threadEmails,
+			threadHiddenCount,
 			tags: (email.tags as string[] | null) || null,
 			path: email.path || null,
 		};
