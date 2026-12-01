@@ -13,6 +13,7 @@ import { archivedEmails, attachments, emailAttachments } from '../database/schem
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { streamToBuffer } from '../helpers/streamToBuffer';
 import { truncateToBytes } from '../helpers/truncateToBytes';
+import { attachmentNamesOnly } from '../helpers/attachmentIndexing';
 import { splitEmailAddress } from '../helpers/emailAddress';
 import { mapWithConcurrency } from '../helpers/mapWithConcurrency';
 import { simpleParser, type Attachment as ParsedAttachment } from 'mailparser';
@@ -491,8 +492,16 @@ export class IndexingService {
 		// If there are linked attachment records, extract text from storage (default mode).
 		// Otherwise, if the email has attachments but no records (preserve original file mode),
 		// extract attachment text directly from the parsed EML body.
+		// With INDEXING_ATTACHMENT_CONTENT=false only the names are indexed (see config/search.ts).
 		let attachmentContents: { filename: string; content: string }[];
-		if (attachments.length > 0) {
+		if (!config.indexing.attachmentContent) {
+			attachmentContents =
+				attachments.length > 0
+					? attachmentNamesOnly(attachments)
+					: email.hasAttachments
+						? attachmentNamesOnly(parsedEmail.attachments)
+						: [];
+		} else if (attachments.length > 0) {
 			attachmentContents = await this.extractAttachmentContents(attachments);
 		} else if (email.hasAttachments && parsedEmail.attachments.length > 0) {
 			attachmentContents = await this.extractInlineAttachmentContents(

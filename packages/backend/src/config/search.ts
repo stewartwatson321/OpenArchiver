@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { intFromEnv } from '../helpers/intFromEnv';
+import { attachmentContentIndexingEnabled } from '../helpers/attachmentIndexing';
 
 export const searchConfig = {
 	host: process.env.MEILI_HOST || 'http://127.0.0.1:7700',
@@ -54,6 +55,13 @@ export const indexingConfig = {
 	 * into tens of megabytes of string held in the worker's heap for the whole chunk.
 	 */
 	maxTextBytes: intFromEnv('INDEXING_MAX_TEXT_BYTES', 1_000_000, 10_000),
+	/**
+	 * Whether the text inside attachments is extracted and indexed (default true). When false,
+	 * attachments are still archived untouched and their file names are still searchable, but no
+	 * attachment is read or sent to the text extractor for the index. Changing it affects only
+	 * emails indexed afterwards: run "Reindex All" to apply it to the whole archive.
+	 */
+	attachmentContent: attachmentContentIndexingEnabled(process.env.INDEXING_ATTACHMENT_CONTENT),
 	/**
 	 * How many index-email-batch jobs the indexing worker runs at once.
 	 *
