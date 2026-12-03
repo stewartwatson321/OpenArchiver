@@ -123,28 +123,38 @@ export class EMLConnector implements IEmailConnector {
 		userEmail: string,
 		syncState?: SyncState | null
 	): AsyncGenerator<EmailObject | null> {
-		const fileStream = await this.getFileStream();
-		const tempDir = await fs.mkdtemp(join('/tmp', `eml-import-${new Date().getTime()}`));
-		const zipFilePath = join(tempDir, 'eml.zip');
+		// A zip given by local path is already a file on disk, so read it where it is. Copying it
+		// into /tmp first (as an uploaded file needs, to give yauzl random access) would put a
+		// whole mailbox history (tens or hundreds of GB) on the container's root filesystem.
+		const localPath = this.credentials.localFilePath;
+		const tempDir = localPath
+			? null
+			: await fs.mkdtemp(join('/tmp', `eml-import-${new Date().getTime()}`));
+		const zipFilePath = localPath ? localPath : join(tempDir as string, 'eml.zip');
 
 		try {
-			await new Promise<void>((resolve, reject) => {
-				const dest = createWriteStream(zipFilePath);
-				// Surface source-stream errors (e.g. EACCES on a locked/unreadable file) so
-				// they reject this promise instead of firing an unhandled 'error' event that
-				// crashes the worker — pipe() does not forward source errors to the dest.
-				(fileStream as Readable).on('error', reject);
-				(fileStream as Readable).pipe(dest);
-				dest.on('finish', () => resolve());
-				dest.on('error', reject);
-			});
+			if (!localPath) {
+				const fileStream = await this.getFileStream();
+				await new Promise<void>((resolve, reject) => {
+					const dest = createWriteStream(zipFilePath);
+					// Surface source-stream errors (e.g. EACCES on a locked/unreadable file) so
+					// they reject this promise instead of firing an unhandled 'error' event that
+					// crashes the worker — pipe() does not forward source errors to the dest.
+					(fileStream as Readable).on('error', reject);
+					(fileStream as Readable).pipe(dest);
+					dest.on('finish', () => resolve());
+					dest.on('error', reject);
+				});
+			}
 
 			yield* this.processZipEntries(zipFilePath);
 		} catch (error) {
 			logger.error({ error }, 'Failed to fetch email.');
 			throw error;
 		} finally {
-			await fs.rm(tempDir, { recursive: true, force: true });
+			if (tempDir) {
+				await fs.rm(tempDir, { recursive: true, force: true });
+			}
 			if (this.credentials.uploadedFilePath && !this.credentials.localFilePath) {
 				try {
 					await this.storage.delete(this.credentials.uploadedFilePath);
