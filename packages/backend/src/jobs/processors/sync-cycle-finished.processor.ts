@@ -26,6 +26,16 @@ export default async (job: Job<ISyncCycleFinishedJob>) => {
 		'Sync cycle finished job started'
 	);
 
+	// A session that no longer exists was finalized already (by a duplicate of this job). Running
+	// on would throw, and the catch below would mark the finished source 'error'.
+	if (!(await SyncSessionService.exists(sessionId))) {
+		logger.warn(
+			{ ingestionSourceId, sessionId },
+			'Sync session already finalized - skipping duplicate sync-cycle-finished job'
+		);
+		return;
+	}
+
 	try {
 		const session = await SyncSessionService.findById(sessionId);
 

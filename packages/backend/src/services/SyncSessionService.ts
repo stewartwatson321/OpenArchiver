@@ -191,6 +191,15 @@ export class SyncSessionService {
 		};
 	}
 
+	/** Whether a sync session row still exists (it is deleted when the cycle is finalized). */
+	public static async exists(sessionId: string): Promise<boolean> {
+		const [row] = await db
+			.select({ id: syncSessions.id })
+			.from(syncSessions)
+			.where(eq(syncSessions.id, sessionId));
+		return row !== undefined;
+	}
+
 	/**
 	 * Fetches a sync session by its ID.
 	 */

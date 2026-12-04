@@ -88,7 +88,12 @@ export const processMailboxProcessor = async (job: Job<IProcessMailboxJob>) => {
 					ingestionSourceId,
 					sessionId,
 					isInitialImport: false,
-				});
+				},
+				// Same id the stale-session sweep uses, so a finalizer still queued behind long jobs
+				// is not dispatched a second time by the sweep; the duplicate used to find the session
+				// already deleted and mark a finished source 'error', which re-scans it forever.
+				{ jobId: `sync-cycle-finished:${sessionId}`, removeOnComplete: true, removeOnFail: true }
+				);
 			}
 		} catch (sessionError) {
 			logger.error(
@@ -381,7 +386,12 @@ export const processMailboxProcessor = async (job: Job<IProcessMailboxJob>) => {
 				ingestionSourceId,
 				sessionId,
 				isInitialImport: false,
-			});
+			},
+			// Same id the stale-session sweep uses, so a finalizer still queued behind long jobs
+			// is not dispatched a second time by the sweep; the duplicate used to find the session
+			// already deleted and mark a finished source 'error', which re-scans it forever.
+			{ jobId: `sync-cycle-finished:${sessionId}`, removeOnComplete: true, removeOnFail: true }
+			);
 		}
 	} catch (error) {
 		// Emails still being archived when the mailbox failed are given the chance to finish before
