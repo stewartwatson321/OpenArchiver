@@ -6,6 +6,10 @@ import { createReadStream, createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
 import { logger } from '../../config/logger';
 import { StorageObjectExistsError } from './errors';
+import { truncateToBytes } from '../../helpers/truncateToBytes';
+
+/** Per-component filename limit on ext4, XFS, ZFS and most other filesystems. */
+const MAX_FILENAME_BYTES = 255;
 
 /** Errors from link(2) that mean "this filesystem has no usable hard links". */
 const LINK_UNSUPPORTED = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV', 'ENOSYS']);
@@ -64,7 +68,12 @@ export class LocalFileSystemProvider implements IStorageProvider {
 	): Promise<void> {
 		// Same directory, so the publish stays within one filesystem. The '.partial' suffix marks
 		// it for an operator; the uuid keeps concurrent writers off each other's temp file.
-		const tempPath = path.join(dir, `.${path.basename(fullPath)}.${randomUUID()}.partial`);
+		// The temp name must itself fit the 255-byte filename limit: a final name that fits
+		// with a few bytes to spare (email filenames are budgeted to 253) would otherwise fail
+		// with ENAMETOOLONG once the dot, uuid and suffix are added, and drop the email.
+		const suffix = `.${randomUUID()}.partial`;
+		const room = MAX_FILENAME_BYTES - 1 - Buffer.byteLength(suffix);
+		const tempPath = path.join(dir, `.${truncateToBytes(path.basename(fullPath), room)}${suffix}`);
 
 		try {
 			if (Buffer.isBuffer(content)) {

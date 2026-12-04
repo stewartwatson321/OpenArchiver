@@ -1363,7 +1363,9 @@ export class IngestionService {
 	 * Byte budget: the last folder segment of email.path is glued into the SAME path
 	 * component as this filename (`${sanitizedPath}${fileName}.eml` with no separator), so
 	 * the two share the 255-byte limit: folder segment ≤ PATH_SEGMENT_MAX_BYTES (100 + 9
-	 * hash suffix) + id ≤ EMAIL_ID_MAX_BYTES (140) + '.eml' (4) = 253 bytes worst case.
+	 * hash suffix) + id ≤ EMAIL_ID_MAX_BYTES (130) + '.eml' (4) = 243 bytes worst case, which
+	 * leaves room for the '-<8 hex>' that storeEmailContent adds when it has to disambiguate
+	 * two different emails that would share a name (252 bytes).
 	 * Lengths are measured in BYTES (Buffer.byteLength), not chars — a 140-char multibyte
 	 * id can be several times that in bytes.
 	 */
@@ -1375,7 +1377,7 @@ export class IngestionService {
 	}
 
 	/** See buildEmailFileName's byte-budget comment for how these two limits interact. */
-	private static readonly EMAIL_ID_MAX_BYTES = 140;
+	private static readonly EMAIL_ID_MAX_BYTES = 130;
 	private static readonly PATH_SEGMENT_MAX_BYTES = 100;
 
 	/**
