@@ -60,21 +60,18 @@
 
 <svelte:head>
 	<title>{$t('app.auth.mfa_title')} - Watson Watson Email Archive</title>
-	<meta name="description" content="Two-factor authentication verification for Open Archiver." />
+	<meta name="description" content="Two-factor authentication verification for the Watson Watson email archive." />
 </svelte:head>
 
 <div
 	class="flex min-h-screen flex-col items-center justify-center space-y-16 bg-gray-100 dark:bg-gray-900"
 >
 	<div>
-		<a
-			href="https://openarchiver.com/"
-			target="_blank"
-			class="flex flex-row items-center gap-2 font-bold"
-		>
-			<img src="/logos/logo-sq.svg" alt="OpenArchiver Logo" class="h-16 w-16" />
-			<span class="text-2xl">Open Archiver</span>
-		</a>
+		<div class="flex flex-col items-center gap-3">
+			<img src="/logos/watson-watson-light.svg" alt="Watson Watson" class="h-16 w-auto dark:hidden" />
+			<img src="/logos/watson-watson-dark.svg" alt="Watson Watson" class="hidden h-16 w-auto dark:block" />
+			<span class="text-muted-foreground text-lg font-normal">Email Archive</span>
+		</div>
 	</div>
 
 	<Card.Root class="w-full max-w-md">
