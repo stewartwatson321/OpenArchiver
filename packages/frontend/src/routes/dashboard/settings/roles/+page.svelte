@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.roles.title')} - OpenArchiver</title>
+	<title>{$t('app.roles.title')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 <div class="">

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ApiKeyController } from '../controllers/api-key.controller';
 import { requireAuth } from '../middleware/requireAuth';
+import { requirePermission } from '../middleware/requirePermission';
 import { AuthService } from '../../services/AuthService';
 
 export const apiKeyRoutes = (authService: AuthService): Router => {
@@ -91,7 +92,14 @@ export const apiKeyRoutes = (authService: AuthService): Router => {
 	 *       '401':
 	 *         $ref: '#/components/responses/Unauthorized'
 	 */
-	router.post('/', requireAuth(authService), controller.generateApiKey);
+	// Only super admins may create keys: a key signs in without MFA, so a staff member holding one
+	// would sidestep the second factor on their account.
+	router.post(
+		'/',
+		requireAuth(authService),
+		requirePermission('manage', 'all', 'iam.requiresSuperAdminRole'),
+		controller.generateApiKey
+	);
 	router.get('/', requireAuth(authService), controller.getApiKeys);
 
 	/**

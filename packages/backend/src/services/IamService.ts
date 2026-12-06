@@ -81,9 +81,17 @@ export class IamService {
 		return createAbilityFor(normalizeEmailConditions(interpolatedPolicies));
 	}
 
+	/**
+	 * Fills in ${user.id} and ${user.email} in a role's policies, so one role can mean "the signed-in
+	 * user's own records" for everybody, e.g. { "userEmail": "${user.email}" } for an own-mailbox
+	 * role. Values are JSON-escaped before substitution, so no address can alter the policy shape.
+	 */
 	private interpolatePolicies(policies: CaslPolicy[], user: User): CaslPolicy[] {
+		const jsonText = (v: string) => JSON.stringify(v).slice(1, -1);
 		const userPoliciesString = JSON.stringify(policies);
-		const interpolatedPoliciesString = userPoliciesString.replace(/\$\{user\.id\}/g, user.id);
+		const interpolatedPoliciesString = userPoliciesString
+			.replace(/\$\{user\.id\}/g, () => jsonText(user.id))
+			.replace(/\$\{user\.email\}/g, () => jsonText((user.email ?? '').trim().toLowerCase()));
 		return JSON.parse(interpolatedPoliciesString);
 	}
 }

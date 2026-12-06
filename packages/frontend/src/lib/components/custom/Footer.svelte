@@ -26,8 +26,8 @@
 				</Alert.Root>
 			{/if}
 			<p class="text-balance text-center text-xs font-medium leading-loose">
-				© {new Date().getFullYear()}
-				<a href="https://openarchiver.com/" target="_blank">Open Archiver</a>
+				© {new Date().getFullYear()} Watson Watson · Email Archive powered by
+				<a href="https://openarchiver.com/" target="_blank" class="underline">Open Archiver</a>
 			</p>
 			<p class="text-balance text-center text-xs font-medium leading-loose">
 				Version: {currentVersion}

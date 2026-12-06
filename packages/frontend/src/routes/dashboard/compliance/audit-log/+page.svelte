@@ -94,7 +94,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.audit_log.title')} - OpenArchiver</title>
+	<title>{$t('app.audit_log.title')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 <div class="mb-4 flex items-center justify-between">

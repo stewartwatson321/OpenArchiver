@@ -104,7 +104,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.api_keys_page.title')} - Open Archiver</title>
+	<title>{$t('app.api_keys_page.title')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 <div class="">

@@ -297,7 +297,10 @@
 					{#if searchResult.total > 0}
 						<p class="text-muted-foreground mb-4">
 							{$t('app.search.found_results_in', {
-								total: searchResult.total,
+								total:
+									searchResult.total >= 1000
+										? `${(1000).toLocaleString()}+`
+										: searchResult.total.toLocaleString(),
 								seconds: searchResult.processingTimeMs / 1000,
 							} as any)}
 						</p>

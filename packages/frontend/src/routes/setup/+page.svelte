@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.setup.title')} - Open Archiver</title>
+	<title>{$t('app.setup.title')} - Watson Watson Email Archive</title>
 	<meta name="description" content={$t('app.setup.description')} />
 </svelte:head>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import '../app.css';
 	import { authStore } from '$lib/stores/auth.store';
 	import { theme } from '$lib/stores/theme.store';
@@ -57,5 +58,9 @@
 	<main class="flex-1">
 		{@render children()}
 	</main>
-	<Footer currentVersion={data.currentVersion} newVersionInfo={data.newVersionInfo} />
+	<!-- The "new version" notice is for whoever maintains the server, not for staff. -->
+	<Footer
+		currentVersion={data.currentVersion}
+		newVersionInfo={page.data.caps?.superAdmin ? data.newVersionInfo : null}
+	/>
 </div>

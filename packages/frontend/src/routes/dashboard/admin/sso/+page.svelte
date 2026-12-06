@@ -266,7 +266,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.sso.admin_title')} - Open Archiver</title>
+	<title>{$t('app.sso.admin_title')} - Watson Watson Email Archive</title>
 	<meta
 		name="description"
 		content="Configure OpenID Connect single sign-on in Open Archiver Enterprise."

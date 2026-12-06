@@ -73,7 +73,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.security.forced_enrollment_title')} - Open Archiver</title>
+	<title>{$t('app.security.forced_enrollment_title')} - Watson Watson Email Archive</title>
 	<meta
 		name="description"
 		content="Set up two-factor authentication to complete sign-in to Open Archiver."

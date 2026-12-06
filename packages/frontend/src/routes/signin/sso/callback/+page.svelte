@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.auth.sso_signing_in')} - Open Archiver</title>
+	<title>{$t('app.auth.sso_signing_in')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 <!--

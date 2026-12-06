@@ -74,7 +74,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.security.admin_title')} - Open Archiver</title>
+	<title>{$t('app.security.admin_title')} - Watson Watson Email Archive</title>
 	<meta
 		name="description"
 		content="Configure organization-wide two-factor authentication policy in Open Archiver Enterprise."

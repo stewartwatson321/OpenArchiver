@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { api } from '$lib/server/api';
-import type { MfaStatus } from '@open-archiver/types';
+import type { MfaStatus, User } from '@open-archiver/types';
+import { capabilitiesFor } from '$lib/permissions';
 
 export const load: LayoutServerLoad = async (event) => {
 	const { locals } = event;
@@ -28,8 +29,22 @@ export const load: LayoutServerLoad = async (event) => {
 		// Non-critical — silently ignore if the endpoint is unavailable
 	}
 
+	// The role's policies decide which menu entries and buttons are shown. Hiding is cosmetic:
+	// the backend still checks every request. If the profile cannot be read, show the least.
+	let policies = null;
+	try {
+		const res = await api('/users/profile', event);
+		if (res.ok) {
+			const profile: User = await res.json();
+			policies = profile.role?.policies ?? null;
+		}
+	} catch {
+		// fall through with no capabilities
+	}
+
 	return {
 		user: locals.user,
 		mfaGraceDeadline,
+		caps: capabilitiesFor(policies),
 	};
 };

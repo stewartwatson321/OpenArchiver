@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>{queue.name} - {$t('app.jobs.title')} - Open Archiver</title>
+	<title>{queue.name} - {$t('app.jobs.title')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 <div class="space-y-4">

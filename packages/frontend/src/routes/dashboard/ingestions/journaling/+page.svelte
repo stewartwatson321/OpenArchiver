@@ -106,7 +106,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.journaling.title')} - Open Archiver</title>
+	<title>{$t('app.journaling.title')} - Watson Watson Email Archive</title>
 	<meta name="description" content={$t('app.journaling.meta_description')} />
 	<meta
 		name="keywords"

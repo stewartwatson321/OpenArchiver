@@ -280,7 +280,7 @@
 </script>
 
 <svelte:head>
-	<title>{email?.subject} | {$t('app.archive.title')} - OpenArchiver</title>
+	<title>{email?.subject} | {$t('app.archive.title')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 {#if email}
@@ -452,13 +452,15 @@
 							download(email.storagePath, `${email.subject || 'email'}.eml`)}
 						>{$t('app.archive.download_eml')}</Button
 					>
-					<Button
-						variant="destructive"
-						class="text-xs"
-						onclick={() => (isDeleteDialogOpen = true)}
-					>
-						{$t('app.archive.delete_email')}
-					</Button>
+					{#if data.caps?.deleteArchive}
+						<Button
+							variant="destructive"
+							class="text-xs"
+							onclick={() => (isDeleteDialogOpen = true)}
+						>
+							{$t('app.archive.delete_email')}
+						</Button>
+					{/if}
 				</Card.Content>
 			</Card.Root>
 

@@ -209,7 +209,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t('app.seats.title')} - Open Archiver</title>
+	<title>{$t('app.seats.title')} - Watson Watson Email Archive</title>
 	<meta name="description" content="Review how licensed seats are counted in Open Archiver." />
 </svelte:head>
 

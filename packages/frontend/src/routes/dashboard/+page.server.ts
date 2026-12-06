@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { api } from '$lib/server/api';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { homeFor } from '$lib/permissions';
 import type {
 	DashboardStats,
 	IngestionHistory,
@@ -10,6 +11,12 @@ import type {
 } from '@open-archiver/types';
 
 export const load: PageServerLoad = async (event) => {
+	// Staff roles have no dashboard rights; landing them on a 403 page was the first thing they saw.
+	const { caps } = await event.parent();
+	if (!caps.dashboard) {
+		throw redirect(303, homeFor(caps));
+	}
+
 	const fetchStats = async (): Promise<DashboardStats | null> => {
 		const response = await api('/dashboard/stats', event);
 		const responseText = await response.json();

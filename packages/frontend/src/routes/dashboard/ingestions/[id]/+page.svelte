@@ -41,7 +41,7 @@
 </script>
 
 <svelte:head>
-	<title>{stats?.name ?? ''} · {$t('app.ingestions.stats_title')} - OpenArchiver</title>
+	<title>{stats?.name ?? ''} · {$t('app.ingestions.stats_title')} - Watson Watson Email Archive</title>
 </svelte:head>
 
 {#if stats}
